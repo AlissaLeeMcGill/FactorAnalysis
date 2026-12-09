@@ -1,0 +1,52 @@
+---
+title: "LatentGrowthCurveModel"
+author: "Alissa McGill"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document: default
+editor_options:
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+
+library(lavaan)
+library(haven)
+library(semPlot)
+
+```
+```{r setup, include=FALSE}
+
+data_with_multiple_means_imputartion <- read_sav('datawithmultiplemeansimputartion.sav')
+
+```
+
+
+```{r LGCM}
+#LGC for MHS
+#simple LGC model
+LGC_MHS <-   'i =~ 1*MHS_1_R+ 1*MHS_2_R  + 1*MHS_3_R
+              s =~ 0*MHS_1_R  + 1*MHS_2_R  + 2*MHS_3_R 
+              MHS_1_R  ~~ a*MHS_1_R
+              MHS_2_R   ~~ a*MHS_2_R  
+              MHS_3_R  ~~ a*MHS_3_R'
+Fit_LCG_MHS<- growth(LGC_MHS , data=data_with_multiple_means_imputartion)
+summary(Fit_LCG_MHS, fit.measures = TRUE, standardized=T,rsquare=T)
+semPaths(Fit_LCG_MHS, 'std', standardized=T, layout = 'circle')
+
+
+
+LGC_MHS_Groups <-   'i =~ 1*MHS_1_R+ 1*MHS_2_R  + 1*MHS_3_R
+              s =~ 0*MHS_1_R  + 1*MHS_2_R  + 2*MHS_3_R 
+              i ~ ACCGroups
+              s ~ ACCGroups
+              MHS_1_R  ~~ a*MHS_1_R
+              MHS_2_R   ~~ a*MHS_2_R  
+              MHS_3_R  ~~ a*MHS_3_R'
+Fit_LCG_MHS_Groups <- growth(LGC_MHS_Groups , data=data_with_multiple_means_imputartion)
+
+summary(Fit_LCG_MHS_Groups, fit.measures = TRUE, standardized=T,rsquare=T)
+```
+
+
