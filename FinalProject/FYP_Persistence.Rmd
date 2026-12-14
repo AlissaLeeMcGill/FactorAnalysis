@@ -1,0 +1,295 @@
+---
+title: "FYP Persistence"
+author: "Alissa McGill"
+date: "2026-07-26"
+output: html_document
+editor_options:
+  chunk_output_type: console
+---
+
+```{r Load all required packages, message=FALSE}
+
+# load libraries
+library(haven)
+library(readr)
+library(tidyr)
+library(ggplot2)
+library(tidyverse)
+library(lavaan)
+library(dplyr)
+library(psych)
+library(ggplot2)
+library(readxl)
+library(uuid)
+library(Hmisc)
+library(stringr)
+library(lme4)
+library(stringdist)
+library(TopKLists)
+library(effectsize)
+library(car)
+library(lm.beta)
+
+```
+
+```{r Load the data }
+
+
+savData = read_sav("FYP_Nov18_2024.sav")
+
+
+write_csv(savData, "FYP_July25_2026.csv")
+
+```
+```{r clean data}
+
+savData <- savData %>%
+  drop_na(selfefficacy, belonging, program_anxiety, cs_persist_start2_t1, woman)
+
+
+
+```
+
+```{r Hierarchal regression }
+
+# Model 1
+model1 <- lm(cs_persist_start2_t1 ~ woman,
+             data = savData,
+             na.action = na.omit)
+#vif(model1)
+
+# Model 2
+model2 <- lm(cs_persist_start2_t1 ~ woman +
+               program_anxiety +
+               belonging +
+               selfefficacy,
+             data = savData,
+             na.action = na.omit)
+vif(model2)
+
+# Model 3
+model3 <- lm(cs_persist_start2_t1 ~ woman +
+               program_anxiety +
+               belonging +
+               selfefficacy +
+               womanXprogram_anxiety +
+               womanXbelonging +
+               womanXselfefficacy,
+            data = savData,
+            na.action = na.omit)
+vif(model3)
+
+summary(model1)
+summary(model2)
+summary(model3)
+
+anova(model1)
+anova(model2)
+anova(model3)
+
+
+#standardized betas
+stdModel1 <- lm.beta(model1)
+stdModel2 <- lm.beta(model2)
+stdModel3 <- lm.beta(model3)
+
+summary(stdModel1)
+summary(stdModel2)
+summary(stdModel3)
+
+# R² Change - This tests whether adding each block significantly improves model fit.
+#anova(model1, model2)
+#anova(model2, model3)
+
+#compare R² values -
+#summary(model1)$r.squared
+#summary(model2)$r.squared
+#summary(model3)$r.squared
+
+```
+
+```{r path model }
+
+pathmodel <- '
+
+selfefficacy     ~ woman
+belonging        ~ woman
+program_anxiety  ~ woman
+
+cs_persist_start2_t1 ~ selfefficacy +
+                       belonging +
+                       program_anxiety
+
+'
+
+modelfit <- sem(pathmodel,
+                data = savData,
+                missing = "listwise")
+
+summary(modelfit,
+        standardized = TRUE,
+        fit.measures = TRUE,
+        rsquare = TRUE)
+
+```
+
+```{r path model }
+
+pathmodel <- '
+
+program_anxiety  ~ woman
+
+cs_persist_start2_t1 ~ selfefficacy +
+                       belonging +
+                       program_anxiety
+
+'
+
+modelfit <- sem(pathmodel,
+                data = savData,
+                missing = "listwise")
+
+summary(modelfit,
+        standardized = TRUE,
+        fit.measures = TRUE,
+        rsquare = TRUE)
+
+```
+
+```{r correlations }
+
+correlations <- savData[, c("woman","belonging", "program_anxiety", "selfefficacy", "cs_persist_start2_t1")]
+
+
+results <- rcorr(as.matrix(correlations), type = "pearson")
+round(results$r, 3)
+
+
+
+results
+```
+
+```{r ttest }
+t.test(selfefficacy ~ woman, data = savData)
+t.test(belonging ~ woman, data = savData)
+t.test(program_anxiety ~ woman, data = savData)
+t.test(cs_persist_start2_t1 ~ woman, data = savData)
+```
+
+```{r get means and sds }
+summary_data = savData %>%
+  group_by(woman) %>%
+  summarise(
+    n = n(),
+    
+    selfefficacy_M = mean(selfefficacy, na.rm = TRUE),
+    selfefficacy_SD = sd(selfefficacy, na.rm = TRUE),
+    
+    belonging_M = mean(belonging, na.rm = TRUE),
+    belonging_SD = sd(belonging, na.rm = TRUE),
+    
+    program_anxiety_M = mean(program_anxiety, na.rm = TRUE),
+    program_anxiety_SD = sd(program_anxiety, na.rm = TRUE),
+    
+    persistence_M = mean(cs_persist_start2_t1, na.rm = TRUE),
+    persistence_SD = sd(cs_persist_start2_t1, na.rm = TRUE)
+  )
+
+t_to_d <- t.test(cs_persist_start2_t1 ~ woman, data = savData)
+
+cohens_d(cs_persist_start2_t1 ~ woman, data = savData)
+
+
+t_to_d <- t.test(belonging ~ woman, data = savData)
+
+cohens_d(belonging ~ woman, data = savData)
+
+t_to_d <- t.test(program_anxiety ~ woman, data = savData)
+
+cohens_d(program_anxiety ~ woman, data = savData)
+
+t_to_d <- t.test(selfefficacy ~ woman, data = savData)
+
+cohens_d(selfefficacy ~ woman, data = savData)
+
+
+
+```
+```{r moderation  by year }
+
+savData$year 
+
+savData <- savData %>%
+  mutate(year = str_extract(semester, "\\d{4}"))
+
+
+savData %>%
+  select(semester, year) %>%
+  distinct()
+
+#make it numeric
+savData$year <- as.numeric(savData$year)
+
+#center year
+savData <- savData %>%
+  mutate(year_c = year - mean(year, na.rm = TRUE))
+
+model <- lm(cs_persist_start2_t1 ~ selfefficacy * year_c, data = savData)
+
+summary(model)
+
+
+model <- lm(cs_persist_start2_t1 ~ belonging * year_c, data = savData)
+
+summary(model)
+
+
+model <- lm(cs_persist_start2_t1 ~ program_anxiety * year_c, data = savData)
+
+summary(model)
+
+```
+```{r ggplot }
+
+
+summary_data <- savData %>%
+  group_by(woman) %>%
+  summarise(
+    selfefficacy_M = mean(selfefficacy, na.rm = TRUE),
+    belonging_M = mean(belonging, na.rm = TRUE),
+    program_anxiety_M = mean(program_anxiety, na.rm = TRUE),
+    persistence_M = mean(cs_persist_start2_t1, na.rm = TRUE)
+  )
+
+
+plot_data <- summary_data %>%
+  pivot_longer(
+    cols = ends_with("_M"),
+    names_to = "variable",
+    values_to = "mean"
+  )
+
+
+
+ggplot(plot_data, aes(x = variable, y = mean, fill = factor(woman))) +
+  geom_col(position = "dodge") +
+  labs(
+    x = "Variable",
+    y = "Mean",
+    fill = "Gender"
+  ) +
+  scale_x_discrete(
+    labels = c(
+      selfefficacy_M = "Self-Efficacy",
+      belonging_M = "Belonging",
+      program_anxiety_M = "Programming Anxiety",
+      persistence_M = "Persistence Intentions"
+    )
+  ) +
+  scale_y_continuous(breaks = 0:7) +
+  scale_fill_discrete(
+    labels = c("0" = "Men", "1" = "Women")
+  ) +
+  theme_classic()
+```
+

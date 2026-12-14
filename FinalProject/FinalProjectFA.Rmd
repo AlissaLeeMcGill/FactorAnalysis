@@ -1,0 +1,169 @@
+---
+title: "Factor Analysis Final Project"
+author: "Alissa McGill"
+date: "2026-12-9"
+output:
+  pdf_document: default
+  html_document: default
+editor_options:
+  chunk_output_type: console
+---
+
+
+```{r Libraries, include=TRUE}
+
+library(haven)
+library(dplyr)
+library(psych)
+library(nFactors)
+library(readr)
+library(tidyr)
+library(ggplot2)
+library(tidyverse)
+library(lavaan)
+library(ggplot2)
+library(readxl)
+library(uuid)
+library(Hmisc)
+library(stringr)
+library(lme4)
+library(stringdist)
+library(TopKLists)
+library(effectsize)
+library(car)
+library(lm.beta)
+```
+
+Variables: 
+
+department_fit: I feel that I "fit" in the field of computing/IT
+in_common_students:I have a lot in common with the other students in my computing/IT classes
+meaningful_relationships: I am forming/have meaningful relationships with my professors and other IT faculty and staff
+mutual_benefit: I have mutually beneficial relationships with my student IT peers
+relate_to_people: I can relate to the people around me in my classes
+sensitive_to_diversity: The faculty/students in computing/IT are sensitive to diversity (e.g. gender, minority, disability) issues
+trust_faculty: I feel that I can trust the faculty in my computing/IT department
+department_atmosphere: Welcoming atmosphere in the department
+department_belong:Extent to which you feel like you are a part of the department
+department_diversity: Diversity of faculty and students
+department_satisfaction: Overall satisfaction with the department
+faculty_interaction: Degree of interaction with faculty
+student_interaction: Degree of interaction among students
+get_job: A degree in computing/IT will allow me to get a job that I like.
+worth_time: I believe a career in computing/IT is worth the time and effort it will take me to prepare for it.
+computing_priority: Focusing on computing/IT in graduate school is not a major priority for me.
+grad_school_computing_s:I am interested in attending graduate school to learn more about computing/IT.
+grad_school_research_s: I am interested in attending graduate school to do research.
+benefit_society: I am committed to applying computing/IT to benefit our society.
+enjoy_computing: I enjoy being a computing/IT student on my campus.
+know_skills: I know the type of skills I need to be a successful IT/computing student in college and professionally.
+promote_computing: I am committed to promoting computing/IT to others.
+reading_lit: I enjoy reading computing/IT literature.
+complete_degree: I can complete my current computing/IT degree.
+complete_requirements: I can complete the programming requirements for a computing/IT major.
+complete_science_math: I can complete the science/math requirements for the computing/IT major.
+develop_research: I am confident in my ability to develop computing/IT questions which are interesting and researchable.
+discuss_computing : I am confident in my ability to discuss computing/IT topics.
+succeed_computing: I am confident in my ability to succeed in a computing/IT graduate program.
+associated_w_computing: I am committed to being associated with the IT/computing field and participating in IT/computing organizations and activities (i.e. promoting IT/computing to others)
+complete_computing: I worry about my ability to complete some of my computing courses.
+complete_math: I worry about my ability to complete some of my math or programming courses.
+major_stress: I am or have experienced some difficulty coping with the stresses imposed upon me as a computing major (doing well in classes, liking the major, etc.)
+tense_computing:I get tense or nervous about my ability to do computing.
+tense_math:I get tense or nervous about my ability to do math.
+
+```{r Input data, include=TRUE}
+#knitr::opts_knit$set(root.dir = "~/Documents/Development/FactorAnalysis/FinalProject")
+#programmerData = read_sav("FYP_Nov18_2024.sav")
+#programmerData <- read_sav("~/Documents/Development/FactorAnalysis/FinalProject/FYP_Nov18_2024.sav")
+
+programmerData <- read_sav(file.choose())
+
+#pull out all the vaiables we want to use.
+programmerDataItems  =  select(programmerData, c(department_fit, in_common_students, meaningful_relationships, mutual_benefit,
+                                             relate_to_people, sensitive_to_diversity, trust_faculty,department_atmosphere_6pt_sat,
+                                             department_belong_6pt_sat, department_diversity_6pt_sat, department_satisfaction_6pt_sat,
+                                             faculty_interaction_6pt_sat,
+                                             student_interaction_6pt_sat, get_job, worth_time,computing_priority, grad_school_computing,
+                                             grad_school_research, benefit_society, enjoy_computing, know_skills, promote_computing,
+                                             reading_lit,complete_degree, complete_requirements, complete_science_math,develop_research,
+                                             discuss_computing,succeed_computing,associated_w_computing,complete_computing,complete_math,
+                                             major_stress,tense_computing, tense_math))
+
+programmerDataItems[] <- lapply(programmerDataItems, as.numeric)
+
+# Set a seed for reproducibility
+set.seed(123)
+
+# Create a random split (50% efa, 50% cfa)
+sample_size <- floor(0.5 * nrow(programmerDataItems))
+efa_indices <- sample(seq_len(nrow(programmerDataItems)), size = sample_size)
+efa_data <- programmerDataItems[efa_indices, ]
+cfa_data <- programmerDataItems[-efa_indices, ]
+nrow(efa_data)
+
+```
+
+```{r Exploratory Factor Analysis, include=TRUE}
+
+#Calculates Bartlett's test
+CorEfa<-cor(efa_data)
+CorEfa
+
+# bartlett test
+cortest.bartlett(CorEfa, n=2367)
+
+#  parallel analysis
+parallelAnalysis = fa.parallel(efa_data, fa = "fa", plot = TRUE)
+parallelAnalysis
+
+# parallel Analysis says 9 
+
+#do the factor analysis for 9
+fitEFA_nineFac<-fa(efa_data,nfactors = 9, rotate = "oblimin", fm = 'pa')
+fitEFA_nineFac
+print(fitEFA_nineFac$loadings, cutoff = 0.3, sort = FALSE)
+
+# Scree plot looks like 3-5 ish, try those 
+
+#do the factor analysis for 5
+fitEFA_fiveFac<-fa(efa_data,nfactors = 5, rotate = "oblimin", fm = 'pa')
+fitEFA_fiveFac
+print(fitEFA_fiveFac$loadings, cutoff = 0.3, sort = FALSE)
+
+# #do the factor analysis for 4
+fitEFA_fourFac<-fa(efa_data,nfactors = 4, rotate = "oblimin", fm = 'pa')
+fitEFA_fourFac
+print(fitEFA_fourFac$loadings, cutoff = 0.3, sort = FALSE)
+
+# #do the factor analysis for 3
+fitEFA_threeFac<-fa(efa_data,nfactors = 3, rotate = "oblimin", fm = 'pa')
+fitEFA_threeFac
+print(fitEFA_threeFac$loadings, cutoff = 0.3, sort = FALSE)
+
+```
+
+
+```{r Confirmatory Factor Analysis, include=TRUE}
+#lavaan will chose the first variable in the equation as the marker varialble
+test.model <-'Span =~ rspan + ospan + cspan 
+              CE =~ ABCD + aspan + DigRec'
+fit1 <- cfa(test.model, data = WM_for_cfa)
+summary(fit3, fit.measure = T, standardized = T, rsquare=T)
+semPaths(fit3, 'std')
+
+new.markers <-'Span =~ ospan + cspan + rspan
+              CE =~ ABCD + aspan + DigRec'
+fit2 <- cfa(new.markers, data = WM_for_cfa)
+summary(fit2, fit.measure = T, standardized = T, rsquare=T)
+semPaths(fit2, 'std')
+
+# a model in which one indicator - manifest variable - cross loads
+
+test.model2 <-'Span =~ rspan + ospan + cspan 
+              CE =~ ABCD + aspan + DigRec + ospan'
+
+fit3 <- cfa(test.model2, data =  WM_for_cfa)
+summary(fit3, fit.measure = T, standardized = T, rsquare=T)
+semPaths(fit3, 'std')
+```
