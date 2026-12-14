@@ -13,6 +13,7 @@ editor_options:
 ```{r Libraries, include=TRUE}
 
 library(haven)
+library(mice)
 library(dplyr)
 library(psych)
 library(nFactors)
@@ -90,9 +91,22 @@ programmerDataItems  =  select(programmerData, c(department_fit, in_common_stude
                                              discuss_computing,succeed_computing,associated_w_computing,complete_computing,complete_math,
                                              major_stress,tense_computing, tense_math))
 
+#make all variable numeric so we can factor analysis!
 programmerDataItems[] <- lapply(programmerDataItems, as.numeric)
 
-# Set a seed for reproducibility
+#see the pattern of missing data
+md.pattern(programmerDataItems)
+
+#impute 
+
+#correlations for all the data 
+CorAllData = cor(programmerDataItems)
+CorAllData
+
+# bartlett test for all the data 
+cortest.bartlett(CorAllData, n=4735)
+
+# Set a seed for reproducibility for random splitting of the data 
 set.seed(123)
 
 # Create a random split (50% efa, 50% cfa)
@@ -101,28 +115,30 @@ efa_indices <- sample(seq_len(nrow(programmerDataItems)), size = sample_size)
 efa_data <- programmerDataItems[efa_indices, ]
 cfa_data <- programmerDataItems[-efa_indices, ]
 nrow(efa_data)
+nrow(cfa_data)
 
 ```
 
 ```{r Exploratory Factor Analysis, include=TRUE}
 
-#Calculates Bartlett's test
+#Correlations for just EFA data 
 CorEfa<-cor(efa_data)
 CorEfa
 
-# bartlett test
+# bartlett test just EFA data 
+CorEfa<-cor(efa_data)
 cortest.bartlett(CorEfa, n=2367)
 
 #  parallel analysis
 parallelAnalysis = fa.parallel(efa_data, fa = "fa", plot = TRUE)
 parallelAnalysis
 
-# parallel Analysis says 9 
+# parallel Analysis says 8 
 
-#do the factor analysis for 9
-fitEFA_nineFac<-fa(efa_data,nfactors = 9, rotate = "oblimin", fm = 'pa')
-fitEFA_nineFac
-print(fitEFA_nineFac$loadings, cutoff = 0.3, sort = FALSE)
+#do the factor analysis for 8
+fitEFA_eightFac<-fa(efa_data,nfactors = 8, rotate = "oblimin", fm = 'pa')
+fitEFA_eightFac
+print(fitEFA_eightFac$loadings, cutoff = 0.3, sort = FALSE)
 
 # Scree plot looks like 3-5 ish, try those 
 
